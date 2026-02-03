@@ -1,0 +1,47 @@
+About Kubernetes -
+------------------
+1. Kubernetes is a Robot Manger for your applications
+2. Without kubernetes, human has to manage everything, manual intervention is required
+3. Every thing is done manually on a server and docker is used for deployment and scaling
+4. Kubernetes does many things automatically - restarts pods, scales services, manages secrets etc
+5. Main aim is to replace docker-compose with Kubernetes services and deployments
+6. Kubernetes can be used on any type of cluster (Minikube for local, AWS EKS for prod, etc)
+7. The command 'kubectl' is used to use Kubernetes concepts on a server
+8. Docker Compose vs Kubernetes -
+	* Container - Pod
+	* Service name - Service
+	* Restart policy - Deployment
+	* Environment vars - ConfigMap / Secret
+	* Network - Cluster networking
+9. Kubernetes Deployment -
+	* Provides a means of changing or modifying the state of a pod, which may be one or more containers that are running, or a group of duplicate pods, known as ReplicaSets
+	* Using a deployment allows you to easily keep a group of identical pods running with a common configuration
+	* Once you have defined and deployed your deployment Kubernetes will then work to make sure all pods managed by the deployment meet whatever requirements you have set
+10. Kubernetes Service -
+	* When using a Kubernetes service, each pod is assigned an IP address
+	* This address may not be directly knowable, the service provides accessibility, then automatically connects the correct pod
+11. Every GUI Step has a Command and vice versa
+12. 'helm' is the official kubernetes package manager
+13. 'helm' can be used to install components like vault directly into the cluster
+
+Important Commands -
+--------------------
+1. Port Forwarding - Binding image port to local port
+>> kubectl port-forward <pod-name> localport:imageport
+
+2. Apply changes made in service or deployment to the cluster
+>> kubectl apply -f <service-or-deployment-file>.yaml
+
+3. Get Pods/Nodes/Services/Deployment
+>> kubectl get <any-component>
+
+4. SSH Into a VM
+>> kubectl exec -it <vm-component> -- sh
+
+5. Scale Deployment (Eg: Increase Pods)
+>> kubectl scale deployment <deployment-name> --replicas=2
+
+6. Secret Creation
+>> kubectl create secret generic aws-ses-creds \
+  --from-literal=access_key=$(aws configure get aws_access_key_id) \
+  --from-literal=secret_key=$(aws configure get aws_secret_access_key)
