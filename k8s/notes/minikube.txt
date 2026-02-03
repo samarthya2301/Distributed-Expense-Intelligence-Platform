@@ -1,0 +1,31 @@
+About Minikube -
+----------------
+1. Minikube is a single node Kubernetes cluster for local setup
+2. Cluster can be managed by Kubernetes (kubectl)
+3. Useful commands - 
+	* minikube status - Check if your local cluster is running
+	* minikube dashboard - Open the web-based Kubernetes UI in your browser
+	* minikube pause - Pause Kubernetes without deleting the VM (saves battery)
+	* minikube stop - Shut down the cluster
+	* minikube delete - Wipe everything and start fresh
+4. Role of minikube node is - Control Plane, meaning the brain
+5. Hierarcy involved -
+	* Container - Tiny box holding code (eg: docker container)
+	* Pod - Smallest unit kubernetes handles (wrapper for container)
+	* Node - Machine (VM or physical) that hosts the Pods (minikube is sinlge node cluster)
+	* Cluster - A group of Nodes managed by Control-Plane (itself a node)
+
+
+Important Commands
+------------------
+1. Install Minikube
+>> brew install minikube
+
+2. Set the Driver to Docker
+>> minikube start --driver=docker
+
+3. Verify Installation
+>> kubectl get nodes
+
+4. Open Kubernetes Dashboard with Minikube
+>> minikube dashboard

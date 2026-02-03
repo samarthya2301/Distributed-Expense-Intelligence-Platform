@@ -1,0 +1,100 @@
+About HashiCorp Vault -
+-----------------------
+1. Vault is considered more secure than native kubernetes secrets
+2. Kubernetes secrets are only base64 encoded, which is not as secure
+3. Vault can be installed on the cluster using 'helm'
+4. Production approach is Vault Sidecar Injection
+5. A vault pod with name - vault-0 is created that manages the inejction
+6. When the service pods are run, vault-0 will create - /vault/secrets/config, here the secrets will be exported as path envs
+
+Vault Installation and Setup -
+------------------------------
+1. Download Vault Repo with 'helm'
+>> helm repo add hashicorp https://helm.releases.hashicorp.com
+>> helm repo update
+
+2. Install Vault with 'helm' in dev mode
+>> helm install vault hashicorp/vault --set "server.dev.enabled=true"
+
+3. A Pod 'vault-0' Will Appear
+
+4. Route Traffic to Local Port 8200
+>> kubectl port-forward vault-0 8200:8200
+
+5. Log In To Vault at localhost:8200 - Use 'root' as Login Token
+
+6. Create Secrets in Vault GUI as K-V Pairs
+
+7. Currently, Vault is in Dev Mode, so Switch to Non-Dev by creating a values.yaml
+
+8. When values.yaml is created, Apply Changes
+>> helm upgrade --install vault hashicorp/vault -f vault-values.yaml
+
+9. Now Non-Dev Mode is Enabled, so Vault is now Sealed
+
+10. Unsealing Step 1 - Initialize Vault
+>> kubectl exec vault-0 -- vault operator init
+
+11. Vault Initialization will give 5 Unseal Keys and 1 Root Token
+
+12. Unsealing Step 2 - Unseal the Vault by using 3 out of 5 Keys
+>> kubectl exec vault-0 -- vault operator unseal <key-n>
+
+13. Vault is now Unsealed. If logged out, use the Root Token
+
+14. With datastorage.enabled: true, 'helm' creates a PVC (Persistent Volume Claim)
+
+15. Since Non-Dev Mode was Enabled after Default Dev Mode, Error might occur, Resolve by
+>> helm uninstall vault
+>> kubectl delete statefulset vault
+>> kubectl delete pvc -l app.kubernetes.io/instance=vault
+>> helm upgrade --install vault hashicorp/vault -f vault-values.yaml
+>> Repeat 10, 11, 12, 13
+
+Vault Agent Injection -
+-----------------------
+1. Instead of waiting for Secret request, Vault will inject secrets into pod as a file
+
+2. Vault Sidecar Trick
+	* A sidecar container fetched secretes from vault
+	* Writes the file - /vault/secrets/config in the pod
+	* Env vars are populated automatically in the pod
+
+3. Enable Kubernetes Auth in Vault Pod (vault-0)
+>> kubectl exec -it vault-0 -- sh
+>> vault auth enable kubernetes
+
+4. Configure Kubernetes Auth in Vault Pod (vault-0)
+>> vault write auth/kubernetes/config \
+  token_reviewer_jwt="$(cat /var/run/secrets/kubernetes.io/serviceaccount/token)" \
+  kubernetes_host="https://$KUBERNETES_PORT_443_TCP_ADDR:443" \
+  kubernetes_ca_cert=@/var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+
+5. Create Vault Policy in Vault Pod (vault-0)
+>> vault policy write <application-name>-policy - <<EOF
+path "secret/data/<application-name>" {
+  capabilities = ["read"]
+}
+EOF
+
+6. Create Kubernetes Role in Vault Pod (vault-0)
+>> vault write auth/kubernetes/role/<application-name>-role \
+    bound_service_account_names=default \
+    bound_service_account_namespaces=default \
+    policies=<application-name>-policy \
+    ttl=24h
+
+7. Create a Service Account for Deployment and Apply it
+
+8. Modify Deployment -
+	* Add the created Service Account
+	* Add annotations
+	* Export all secrets in annotations
+
+9. Modify Container Command to source secrets in deployment.yaml
+>> command: ["/bin/sh"]
+args:
+  - "-c"
+  - "source /vault/secrets/config && java -jar app.jar"
+
+10. All Secrets will be Fetched
