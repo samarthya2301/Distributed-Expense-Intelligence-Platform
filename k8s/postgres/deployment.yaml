@@ -9,15 +9,28 @@ spec:
       app: postgres
   template:
     metadata:
+      annotations:
+        vault.hashicorp.com/agent-inject: "true"
+        vault.hashicorp.com/role: "postgres-role"
+        vault.hashicorp.com/agent-inject-secret-config: "secrets/data/postgres"
+        vault.hashicorp.com/agent-inject-template-config: |
+          {{- with secret "secrets/data/postgres" -}}
+          export POSTGRES_PASSWORD="{{ .Data.data.POSTGRES_PASSWORD }}"
+          export POSTGRES_USER="{{ .Data.data.POSTGRES_USER }}"
+          {{- end }}
       labels:
         app: postgres
     spec:
+      serviceAccountName: postgres-sa
       containers:
         - name: postgres
           image: postgres:14
-          envFrom:
-            - secretRef:
-                name: app-secrets
+          command: ["/bin/sh"]
+          args:
+            - "-c"
+            - |
+              until [ -f /vault/secrets/config ]; do sleep 1; done; 
+              . /vault/secrets/config && exec docker-entrypoint.sh postgres
           ports:
             - containerPort: 5432
           env:

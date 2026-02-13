@@ -72,14 +72,14 @@ Vault Agent Injection -
 
 5. Create Vault Policy in Vault Pod (vault-0)
 >> vault policy write <application-name>-policy - <<EOF
-path "secret/data/<application-name>" {
+path "secrets/data/<application-name>" {
   capabilities = ["read"]
 }
 EOF
 
 6. Create Kubernetes Role in Vault Pod (vault-0)
 >> vault write auth/kubernetes/role/<application-name>-role \
-    bound_service_account_names=default \
+    bound_service_account_names=<application-name>-sa \
     bound_service_account_namespaces=default \
     policies=<application-name>-policy \
     ttl=24h
